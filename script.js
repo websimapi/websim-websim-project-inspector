@@ -310,7 +310,7 @@ async function handleLoadMyProjects() {
     resetUI();
     showLoader(true);
     try {
-        const projectsData = await websim.api.users.getUserProjects({ user: state.currentUser.username, posted: true });
+        const projectsData = await websim.api.projects.getUserProjects({ user: state.currentUser.username, posted: true });
         dom.myProjectsList.innerHTML = '';
         if (projectsData.projects.data.length === 0) {
              dom.myProjectsList.innerHTML = '<li>You have no posted projects.</li>';
