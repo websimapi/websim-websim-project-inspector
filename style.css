@@ -221,9 +221,6 @@ button:disabled {
     overflow-y: auto;
     display: flex;
     flex-direction: column-reverse;
-    background-color: transparent;
-    color: var(--text-color);
-    font-size: 1rem;
 }
 
 .message {
@@ -296,72 +293,5 @@ button:disabled {
 
 #my-projects-container {
     margin-top: 1rem;
-    display: flex;
-    flex-direction: column;
-    /* Allow container to fill sidebar space */
-    flex-grow: 1; 
-    min-height: 0;
 }
 
-#my-projects-controls {
-    margin-bottom: 0.5rem;
-}
-
-#my-projects-search {
-    width: 100%;
-    padding: 0.5rem;
-    border: 1px solid var(--border-color);
-    background-color: var(--bg-color);
-    color: var(--text-color);
-    border-radius: 4px;
-    margin-bottom: 0.5rem;
-}
-
-#my-projects-filters {
-    display: flex;
-    justify-content: space-between;
-}
-
-#my-projects-filters .filter-btn {
-    flex-grow: 1;
-    background-color: #3a3a3e;
-    border-radius: 4px;
-    margin: 0 2px;
-    padding: 0.4rem;
-    font-size: 0.8rem;
-}
-
-#my-projects-filters .filter-btn:first-child { margin-left: 0; }
-#my-projects-filters .filter-btn:last-child { margin-right: 0; }
-
-#my-projects-filters .filter-btn.active {
-    background-color: var(--primary-color);
-    font-weight: bold;
-}
-
-#my-projects-container #my-projects-list {
-    flex-grow: 1;
-    overflow-y: auto;
-    border: 1px solid var(--border-color);
-    border-radius: 4px;
-    list-style: none;
-    padding: 0;
-    margin: 0;
-}
-
-#my-projects-container #my-projects-list li {
-     padding: 0.6rem 0.8rem;
-    cursor: pointer;
-    border-bottom: 1px solid var(--border-color);
-    transition: background-color 0.2s;
-}
-
-#my-projects-container #my-projects-list li:hover {
-    background-color: #2a2a2e;
-}
-
-#my-projects-loader {
-    text-align: center;
-    padding: 0.5rem;
-    color: var(--text-muted);
-}
