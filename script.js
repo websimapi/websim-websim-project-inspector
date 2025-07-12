@@ -6,6 +6,10 @@ const dom = {
     myProjectsBtn: document.getElementById('my-projects-btn'),
     myProjectsContainer: document.getElementById('my-projects-container'),
     myProjectsList: document.getElementById('my-projects-list'),
+    myProjectsControls: document.getElementById('my-projects-controls'),
+    myProjectsSearch: document.getElementById('my-projects-search'),
+    myProjectsFilters: document.getElementById('my-projects-filters'),
+    myProjectsLoader: document.getElementById('my-projects-loader'),
     inspectorContent: document.getElementById('inspector-content'),
     projectTitle: document.getElementById('project-title'),
     projectOwner: document.getElementById('project-owner'),
@@ -33,6 +37,14 @@ let state = {
     files: [],
     conversationHistory: [],
     isChatting: false,
+    myProjects: {
+        projects: [],
+        cursor: null,
+        hasNextPage: false,
+        isLoading: false,
+        query: '',
+        range: 'all',
+    }
 };
 
 function showLoader(isLoading) {
@@ -55,7 +67,23 @@ function resetUI() {
     dom.chatInput.disabled = true;
     dom.chatSubmitBtn.disabled = true;
     dom.chatContextIndicator.classList.add('hidden');
-    state = { ...state, currentProject: null, currentRevision: null, currentFile: null, revisions: [], files: [], conversationHistory: [] };
+    state = {
+        ...state,
+        currentProject: null,
+        currentRevision: null,
+        currentFile: null,
+        revisions: [],
+        files: [],
+        conversationHistory: [],
+        myProjects: { // Reset myProjects state as well
+            projects: [],
+            cursor: null,
+            hasNextPage: false,
+            isLoading: false,
+            query: state.myProjects.query, // keep search settings
+            range: state.myProjects.range,
+        }
+    };
     addSystemMessageToChat("Load a project to get started.");
 }
 
@@ -295,6 +323,89 @@ async function buildSystemPrompt() {
     return prompt;
 }
 
+function showMyProjectsLoader(isLoading) {
+    state.myProjects.isLoading = isLoading;
+    dom.myProjectsLoader.classList.toggle('hidden', !isLoading);
+}
+
+async function fetchMyProjects(loadMore = false) {
+    if (state.myProjects.isLoading) return;
+    if (loadMore && !state.myProjects.hasNextPage) return;
+
+    showMyProjectsLoader(true);
+
+    if (!loadMore) {
+        dom.myProjectsList.innerHTML = '';
+        state.myProjects.cursor = null;
+        state.myProjects.projects = [];
+    }
+
+    try {
+        let projectsData;
+        const { query, range, cursor } = state.myProjects;
+
+        if (query) {
+             // Use search feed for queries with range support
+            const searchResults = await websim.api.feed.getSearchFeed({
+                search: query,
+                sort: 'newest',
+                range: range,
+                for_user_id: state.currentUser.id,
+                limit: 20,
+                offset: state.myProjects.projects.length
+            });
+            
+            const projects = searchResults.feed.data.map(item => ({ project: item.project, cursor: null }));
+            projectsData = { 
+                projects: {
+                    data: projects,
+                    meta: { 
+                        // Simulate pagination meta for search
+                        has_next_page: searchResults.feed.data.length === 20,
+                        end_cursor: 'offset-based' // Placeholder
+                    }
+                }
+            };
+        } else {
+             // Use standard user projects endpoint for browsing
+            projectsData = await websim.api.users.getUserProjects({
+                user: state.currentUser.username,
+                first: 20,
+                after: cursor,
+                sort_by: 'updated_at',
+            });
+        }
+        
+        const { data, meta } = projectsData.projects;
+
+        state.myProjects.projects.push(...data);
+        state.myProjects.hasNextPage = meta.has_next_page;
+        state.myProjects.cursor = meta.end_cursor;
+
+        if (data.length > 0) {
+            data.forEach(({ project }) => {
+                if (!project) return;
+                const li = document.createElement('li');
+                li.textContent = project.title || 'Untitled Project';
+                li.dataset.projectId = project.id;
+                li.addEventListener('click', () => {
+                    dom.myProjectsContainer.classList.add('hidden');
+                    loadProject({ id: project.id });
+                });
+                dom.myProjectsList.appendChild(li);
+            });
+        } else if (!loadMore) {
+            dom.myProjectsList.innerHTML = '<li>No projects found.</li>';
+        }
+
+    } catch (error) {
+        console.error("Failed to fetch my projects:", error);
+        showError("Could not fetch projects.");
+    } finally {
+        showMyProjectsLoader(false);
+    }
+}
+
 async function handleLoadMyProjects() {
     if (!state.currentUser) {
         showError("You need to be logged in to see your projects.");
@@ -302,28 +413,11 @@ async function handleLoadMyProjects() {
     }
     
     resetUI();
-    showLoader(true);
-    try {
-        const projectsData = await websim.api.users.getUserProjects({ user: state.currentUser.username, posted: true });
-        dom.myProjectsList.innerHTML = '';
-        if (projectsData.projects.data.length === 0) {
-             dom.myProjectsList.innerHTML = '<li>You have no posted projects.</li>';
-        } else {
-            projectsData.projects.data.forEach(({ project }) => {
-                const li = document.createElement('li');
-                li.textContent = project.title || 'Untitled Project';
-                li.dataset.projectId = project.id;
-                li.addEventListener('click', () => loadProject({ id: project.id }));
-                dom.myProjectsList.appendChild(li);
-            });
-        }
-        dom.myProjectsContainer.classList.remove('hidden');
-    } catch(error) {
-        console.error("Failed to load user projects:", error);
-        showError("Could not load your projects.");
-    } finally {
-        showLoader(false);
-    }
+    dom.inspectorContent.classList.add('hidden');
+    dom.myProjectsContainer.classList.remove('hidden');
+    
+    // Initial fetch
+    await fetchMyProjects();
 }
 
 async function init() {
@@ -349,7 +443,33 @@ async function init() {
 
     dom.myProjectsBtn.addEventListener('click', handleLoadMyProjects);
     dom.chatForm.addEventListener('submit', handleChatSubmit);
+
+    dom.myProjectsList.addEventListener('scroll', () => {
+        const { scrollTop, scrollHeight, clientHeight } = dom.myProjectsList;
+        if (scrollTop + clientHeight >= scrollHeight - 5) { // 5px buffer
+            fetchMyProjects(true);
+        }
+    });
+
+    let searchTimeout;
+    dom.myProjectsSearch.addEventListener('input', () => {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => {
+            state.myProjects.query = dom.myProjectsSearch.value.trim();
+            fetchMyProjects();
+        }, 300);
+    });
+
+    dom.myProjectsFilters.addEventListener('click', (e) => {
+        if (e.target.classList.contains('filter-btn')) {
+            dom.myProjectsFilters.querySelector('.active').classList.remove('active');
+            e.target.classList.add('active');
+            state.myProjects.range = e.target.dataset.range;
+            if (state.myProjects.query) {
+                fetchMyProjects();
+            }
+        }
+    });
 }
 
 init();
-
