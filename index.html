@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Websim Project Inspector</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app-container">
+        <aside id="sidebar">
+            <header>
+                <h1><i class="fa-solid fa-magnifying-glass-chart"></i> Project Inspector</h1>
+            </header>
+            
+            <section id="project-input-section">
+                <form id="project-form">
+                    <input type="text" id="project-input" placeholder="Enter Project URL, ID, or user/slug">
+                    <button type="submit">Load</button>
+                </form>
+                <button id="my-projects-btn">Load My Projects</button>
+            </section>
+
+            <div id="loader" class="hidden">Loading...</div>
+            <div id="error-message" class="hidden"></div>
+            
+            <div id="inspector-content" class="hidden">
+                <section id="project-details">
+                    <h2 id="project-title"></h2>
+                    <p>by <a id="project-owner-link" href="#" target="_blank"><span id="project-owner"></span></a></p>
+                </section>
+                
+                <section class="list-section">
+                    <h3>Versions</h3>
+                    <ul id="version-list"></ul>
+                </section>
+                
+                <section class="list-section">
+                    <h3>Files <span id="file-version-label"></span></h3>
+                    <ul id="file-list"></ul>
+                </section>
+            </div>
+             <div id="my-projects-container" class="hidden">
+                <h3>My Projects</h3>
+                <ul id="my-projects-list"></ul>
+            </div>
+        </aside>
+
+        <main id="main-content">
+            <div id="viewer">
+                <iframe id="project-iframe" src="about:blank" frameborder="0"></iframe>
+                 <div id="iframe-placeholder">
+                    <p>Load a project and select a version to see it here.</p>
+                </div>
+            </div>
+            <div id="chat-container">
+                <div id="chat-messages">
+                    <div class="message system">
+                        Hello! I'm your project assistant. Load a project and I can help you analyze it.
+                    </div>
+                </div>
+                <div id="chat-context-indicator" class="hidden">
+                    <i class="fa-solid fa-circle-info"></i> Chatting about: <span id="context-label"></span>
+                </div>
+                <form id="chat-form">
+                    <input type="text" id="chat-input" placeholder="Ask about the project, version, or selected file..." autocomplete="off" disabled>
+                    <button type="submit" disabled><i class="fa-solid fa-paper-plane"></i></button>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "canvas-confetti": "https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.module.mjs"
+        }
+    }
+    </script>
+    <script type="module" src="script.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
+
